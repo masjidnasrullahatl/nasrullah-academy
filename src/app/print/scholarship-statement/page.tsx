@@ -10,13 +10,6 @@ import { useScholarshipStatement } from '@hooks/react-query/scholarships/useScho
 
 import { formatMoney } from '@utils/money';
 
-const STATUS_LABELS: Record<string, string> = {
-	PAID: 'Paid',
-	PARTIAL: 'Partly paid',
-	UNPAID: 'Not paid yet',
-	NA: 'No fee due',
-};
-
 const cell = {
 	border: '1px solid #ccc',
 	padding: '6px 8px',
@@ -92,11 +85,23 @@ const Statement = () => {
 					borderBottom: '3px solid #2f9e44',
 					paddingBottom: 12,
 					marginBottom: 20,
+					display: 'flex',
+					alignItems: 'center',
+					gap: 16,
 				}}
 			>
-				<div style={{ fontSize: 22, fontWeight: 700 }}>Nasrullah Academy</div>
-				<div style={{ fontSize: 13, color: '#555' }}>
-					Masjid Nasrullah · Lawrenceville, GA · 470-253-9391
+				<img
+					src="/images/masjid-logo.png"
+					alt="Masjid Nasrullah"
+					style={{ height: 80, width: 'auto' }}
+				/>
+				<div>
+					<div style={{ fontSize: 22, fontWeight: 700 }}>
+						Nasrullah Academy
+					</div>
+					<div style={{ fontSize: 13, color: '#555' }}>
+						Masjid Nasrullah · Lawrenceville, GA · 470-253-9391
+					</div>
 				</div>
 			</div>
 
@@ -178,56 +183,6 @@ const Statement = () => {
 							</tr>
 						</tbody>
 					</table>
-
-					<h2 style={{ fontSize: 16, margin: '0 0 8px' }}>
-						Tuition record for {period}
-					</h2>
-					{data.payments.length === 0 ? (
-						<p style={{ fontSize: 14 }}>
-							The tuition record for this month has not been created yet.
-						</p>
-					) : (
-						<table
-							style={{
-								width: '100%',
-								borderCollapse: 'collapse',
-								marginBottom: 20,
-							}}
-						>
-							<thead>
-								<tr>
-									<th style={headCell}>Family</th>
-									<th style={headCell}>Program</th>
-									<th style={{ ...headCell, textAlign: 'right' }}>
-										Tuition due
-									</th>
-									<th style={{ ...headCell, textAlign: 'right' }}>Paid</th>
-									<th style={headCell}>Status</th>
-									<th style={headCell}>Date paid</th>
-								</tr>
-							</thead>
-							<tbody>
-								{data.payments.map((item) => (
-									<tr key={item.id}>
-										<td style={cell}>{item.familyName}</td>
-										<td style={cell}>{item.programName}</td>
-										<td style={{ ...cell, textAlign: 'right' }}>
-											{formatMoney(item.totalDue)}
-										</td>
-										<td style={{ ...cell, textAlign: 'right' }}>
-											{formatMoney(item.totalPaid)}
-										</td>
-										<td style={cell}>
-											{STATUS_LABELS[item.paymentStatus] || item.paymentStatus}
-										</td>
-										<td style={cell}>
-											{item.paidAt ? dayjs(item.paidAt).format('MM/DD/YYYY') : '-'}
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					)}
 				</>
 			)}
 
