@@ -35,22 +35,31 @@ const HTML2CANVAS_URL =
 const JSPDF_URL =
 	'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 
+/* eslint-disable no-unused-vars */
 type PdfDocument = {
 	internal: { pageSize: { getWidth: () => number; getHeight: () => number } };
-	// image, format, x, y, width, height
-	addImage: (...args: [string, string, number, number, number, number]) => void;
+	addImage: (
+		image: string,
+		format: string,
+		x: number,
+		y: number,
+		width: number,
+		height: number,
+	) => void;
 	addPage: () => void;
-	save: (...args: [string]) => void;
+	save: (fileName: string) => void;
 };
 
 type PdfWindow = {
 	html2canvas: (
-		...args: [HTMLElement, { scale: number; backgroundColor: string }]
+		element: HTMLElement,
+		options: { scale: number; backgroundColor: string },
 	) => Promise<HTMLCanvasElement>;
 	jspdf: {
-		jsPDF: new (...args: [{ unit: string; format: string }]) => PdfDocument;
+		jsPDF: new (options: { unit: string; format: string }) => PdfDocument;
 	};
 };
+/* eslint-enable no-unused-vars */
 
 const loadScript = (src: string) =>
 	new Promise<void>((resolve, reject) => {
