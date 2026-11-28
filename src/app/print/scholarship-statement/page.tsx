@@ -37,25 +37,18 @@ const JSPDF_URL =
 
 type PdfDocument = {
 	internal: { pageSize: { getWidth: () => number; getHeight: () => number } };
-	addImage: (
-		image: string,
-		format: string,
-		x: number,
-		y: number,
-		width: number,
-		height: number,
-	) => void;
+	// image, format, x, y, width, height
+	addImage: (...args: [string, string, number, number, number, number]) => void;
 	addPage: () => void;
-	save: (fileName: string) => void;
+	save: (...args: [string]) => void;
 };
 
 type PdfWindow = {
 	html2canvas: (
-		element: HTMLElement,
-		options: { scale: number; backgroundColor: string },
+		...args: [HTMLElement, { scale: number; backgroundColor: string }]
 	) => Promise<HTMLCanvasElement>;
 	jspdf: {
-		jsPDF: new (options: { unit: string; format: string }) => PdfDocument;
+		jsPDF: new (...args: [{ unit: string; format: string }]) => PdfDocument;
 	};
 };
 
