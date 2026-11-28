@@ -2,7 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 
-import { Suspense } from 'react';
+import { Suspense, useRef, useState } from 'react';
 
 import dayjs from 'dayjs';
 
@@ -18,6 +18,63 @@ const cell = {
 };
 
 const headCell = { ...cell, background: '#f1f3f5', fontWeight: 600 };
+
+const buttonStyle = {
+	padding: '8px 16px',
+	background: '#2f9e44',
+	color: '#fff',
+	border: 0,
+	borderRadius: 4,
+	cursor: 'pointer',
+	fontSize: 14,
+};
+
+// PDF tools load only when Download is clicked
+const HTML2CANVAS_URL =
+	'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+const JSPDF_URL =
+	'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+
+/* eslint-disable no-unused-vars */
+type PdfDocument = {
+	internal: { pageSize: { getWidth: () => number; getHeight: () => number } };
+	addImage: (
+		image: string,
+		format: string,
+		x: number,
+		y: number,
+		width: number,
+		height: number,
+	) => void;
+	addPage: () => void;
+	save: (fileName: string) => void;
+};
+
+type PdfWindow = {
+	html2canvas: (
+		element: HTMLElement,
+		options: { scale: number; backgroundColor: string },
+	) => Promise<HTMLCanvasElement>;
+	jspdf: {
+		jsPDF: new (options: { unit: string; format: string }) => PdfDocument;
+	};
+};
+/* eslint-enable no-unused-vars */
+
+const loadScript = (src: string) =>
+	new Promise<void>((resolve, reject) => {
+		if (document.querySelector(`script[src="${src}"]`)) {
+			resolve();
+
+			return;
+		}
+
+		const script = document.createElement('script');
+		script.src = src;
+		script.onload = () => resolve();
+		script.onerror = () => reject(new Error(`Could not load ${src}`));
+		document.body.appendChild(script);
+	});
 
 const monthName = (value: string) =>
 	dayjs(value.slice(0, 10)).format('MMMM YYYY');
@@ -37,6 +94,58 @@ const Statement = () => {
 		familyId,
 	});
 
+	const pageRef = useRef<HTMLDivElement>(null);
+	const [isDownloading, setIsDownloading] = useState(false);
+
+	// Save the statement as a PDF file (letter size, one page per 11 inches)
+	const handleDownload = async () => {
+		if (!pageRef.current || !year || !month) return;
+
+		setIsDownloading(true);
+
+		try {
+			await loadScript(HTML2CANVAS_URL);
+			await loadScript(JSPDF_URL);
+
+			const pdfWindow = window as unknown as PdfWindow;
+			const canvas = await pdfWindow.html2canvas(pageRef.current, {
+				scale: 2,
+				backgroundColor: '#ffffff',
+			});
+
+			const pdf = new pdfWindow.jspdf.jsPDF({ unit: 'pt', format: 'letter' });
+			const pageWidth = pdf.internal.pageSize.getWidth();
+			const pageHeight = pdf.internal.pageSize.getHeight();
+			const imageHeight = (canvas.height * pageWidth) / canvas.width;
+			const image = canvas.toDataURL('image/jpeg', 0.92);
+
+			let offset = 0;
+			pdf.addImage(image, 'JPEG', 0, offset, pageWidth, imageHeight);
+
+			while (imageHeight + offset > pageHeight) {
+				offset -= pageHeight;
+				pdf.addPage();
+				pdf.addImage(image, 'JPEG', 0, offset, pageWidth, imageHeight);
+			}
+
+			const family = familyId ? data?.students[0]?.familyName : '';
+			const name = [
+				'Scholarship Statement',
+				donor,
+				family,
+				dayjs(new Date(year, month - 1, 1)).format('MMMM YYYY'),
+			]
+				.filter(Boolean)
+				.join(' - ');
+
+			pdf.save(`${name}.pdf`);
+		} catch {
+			window.alert('Could not create the PDF. Use Print and choose Save as PDF.');
+		} finally {
+			setIsDownloading(false);
+		}
+	};
+
 	if (!year || !month || !donor) {
 		return <p>Open this statement from Finance, Scholarships.</p>;
 	}
@@ -54,7 +163,7 @@ const Statement = () => {
 	);
 
 	return (
-		<div style={{ maxWidth: 760, margin: '0 auto', padding: 32 }}>
+		<div ref={pageRef} style={{ maxWidth: 760, margin: '0 auto', padding: 32 }}>
 			<style>{`
 				@media print {
 					.no-print { display: none !important; }
@@ -63,18 +172,33 @@ const Statement = () => {
 				body { background: #fff; color: #222; }
 			`}</style>
 
-			<div className="no-print" style={{ textAlign: 'right', marginBottom: 16 }}>
+			<div
+				className="no-print"
+				data-html2canvas-ignore="true"
+				style={{
+					display: 'flex',
+					justifyContent: 'flex-end',
+					gap: 8,
+					marginBottom: 16,
+				}}
+			>
+				<button
+					type="button"
+					onClick={handleDownload}
+					disabled={isDownloading}
+					style={{
+						...buttonStyle,
+						background: '#fff',
+						color: '#2f9e44',
+						border: '1px solid #2f9e44',
+					}}
+				>
+					{isDownloading ? 'Preparing...' : 'Download'}
+				</button>
 				<button
 					type="button"
 					onClick={() => window.print()}
-					style={{
-						padding: '8px 16px',
-						background: '#2f9e44',
-						color: '#fff',
-						border: 0,
-						borderRadius: 4,
-						cursor: 'pointer',
-					}}
+					style={buttonStyle}
 				>
 					Print
 				</button>
@@ -191,17 +315,9 @@ const Statement = () => {
 				Allah accept it from you.
 			</p>
 
-			<div style={{ marginTop: 48, display: 'flex', gap: 48 }}>
-				<div style={{ flex: 1 }}>
-					<div style={{ borderTop: '1px solid #222', paddingTop: 4, fontSize: 13 }}>
-						Authorized signature
-					</div>
-				</div>
-				<div style={{ flex: 1 }}>
-					<div style={{ borderTop: '1px solid #222', paddingTop: 4, fontSize: 13 }}>
-						Date
-					</div>
-				</div>
+			<div style={{ marginTop: 32, fontSize: 14, lineHeight: 1.5 }}>
+				<div style={{ fontWeight: 700 }}>Masjid Nasrullah</div>
+				<div>Administration</div>
 			</div>
 		</div>
 	);
