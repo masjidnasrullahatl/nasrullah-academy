@@ -117,15 +117,15 @@ const Statement = () => {
 			const pageWidth = pdf.internal.pageSize.getWidth();
 			const pageHeight = pdf.internal.pageSize.getHeight();
 			const imageHeight = (canvas.height * pageWidth) / canvas.width;
-			const image = canvas.toDataURL('image/png');
+			const image = canvas.toDataURL('image/jpeg', 0.92);
 
 			let offset = 0;
-			pdf.addImage(image, 'PNG', 0, offset, pageWidth, imageHeight);
+			pdf.addImage(image, 'JPEG', 0, offset, pageWidth, imageHeight);
 
 			while (imageHeight + offset > pageHeight) {
 				offset -= pageHeight;
 				pdf.addPage();
-				pdf.addImage(image, 'PNG', 0, offset, pageWidth, imageHeight);
+				pdf.addImage(image, 'JPEG', 0, offset, pageWidth, imageHeight);
 			}
 
 			const family = familyId ? data?.students[0]?.familyName : '';
