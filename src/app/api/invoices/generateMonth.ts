@@ -1,3 +1,5 @@
+import { syncScholarshipMonth } from '@app/api/scholarships/applying';
+
 import { createClient } from '@helpers/prisma/server';
 
 type Prisma = ReturnType<typeof createClient>;
@@ -9,9 +11,10 @@ const getPreviousMonth = (year: number, month: number) => {
 };
 
 /**
- * family:program pairs whose active students are all on a scholarship for
- * this month, so nothing is due. A family with another child in the program
- * pays as usual; its monthly fee already leaves the scholarship child out.
+ * family:program pairs whose active students are all on a scholarship that
+ * was recorded in full when received (not applied month by month), so
+ * nothing is due. Scholarships applied month by month are paid onto the row
+ * instead (see syncScholarshipMonth).
  */
 const getFullyCovered = async (
 	prisma: Prisma,
@@ -22,6 +25,7 @@ const getFullyCovered = async (
 
 	const scholarships = await prisma.scholarships.findMany({
 		where: {
+			applyMonthly: false,
 			startMonth: { lte: monthStart },
 			OR: [{ endMonth: null }, { endMonth: { gte: monthStart } }],
 		},
@@ -161,6 +165,9 @@ export const generateMonth = async (
 		}),
 		skipDuplicates: true,
 	});
+
+	// Scholarships covering this month are paid onto the family rows
+	await syncScholarshipMonth(prisma, data.year, data.month);
 
 	return { created: count, skipped: familyPrograms.length - count };
 };

@@ -11,6 +11,7 @@ import { createClient } from '@helpers/prisma/server';
 import { catchZodError } from '../utils/catchZodError';
 import { internalServerError, success } from '../utils/response';
 
+import { rowKeysFor, syncScholarshipRows, TX_OPTIONS } from './applying';
 import { ScholarshipSchema } from './types';
 import {
 	mapScholarship,
@@ -67,10 +68,17 @@ const create = async (request: AuthRequest) => {
 	try {
 		const payload = ScholarshipSchema.parse(await request.json());
 
-		const scholarship = await createClient().scholarships.create({
-			data: toScholarshipData(payload),
-			include: scholarshipInclude,
-		});
+		// The money goes on the family payment row of each month it covers
+		const scholarship = await createClient().$transaction(async (tx) => {
+			const created = await tx.scholarships.create({
+				data: toScholarshipData(payload),
+				include: scholarshipInclude,
+			});
+
+			await syncScholarshipRows(tx, await rowKeysFor(tx, created));
+
+			return created;
+		}, TX_OPTIONS);
 
 		return success(mapScholarship(scholarship));
 	} catch (error) {
