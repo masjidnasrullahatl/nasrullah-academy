@@ -212,6 +212,9 @@ model Scholarships {
 	endMonth       DateTime? @map("end_month") @db.Date
 	notes          String?
 
+	// false: the money was recorded in full when received (not spread by month)
+	applyMonthly Boolean @default(true) @map("apply_monthly")
+
 	studentId String   @map("student_id")
 	student   Students @relation(fields: [studentId], references: [id], onDelete: Cascade)
 
@@ -391,6 +394,8 @@ model MonthlyInvoices {
 	paidTuitionFee      Decimal       @default(0) @map("paid_tuition_fee") @db.Decimal(10, 2)
 	paidBookFee         Decimal       @default(0) @map("paid_book_fee") @db.Decimal(10, 2)
 	extraPaid           Decimal       @default(0) @map("extra_paid") @db.Decimal(10, 2)
+	// the part of totalPaid that came from scholarships covering this month
+	scholarshipPaid     Decimal       @default(0) @map("scholarship_paid") @db.Decimal(10, 2)
 	totalPaid           Decimal       @default(0) @map("total_paid") @db.Decimal(10, 2)
 	balance             Decimal       @default(0) @db.Decimal(10, 2)
 	payMethod           PayMethod     @default(NA) @map("pay_method")
